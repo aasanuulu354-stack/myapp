@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, firstNameOf, fmtMoney, fmtNum, getToken, initialsOf, maskCard, setLastUser, setToken } from './api';
 import AuthScreen from './components/AuthScreen';
+import AuthorBioView from './components/AuthorBioView';
 import BankCard from './components/BankCard';
 import GlobalSearchModal from './components/GlobalSearchModal';
 import QrModal from './components/QrModal';
 import SnowCanvas from './components/SnowCanvas';
+import SplashScreen from './components/SplashScreen';
 import SupportDrawer from './components/SupportDrawer';
 
 const NAV_ITEMS = [
@@ -15,6 +17,7 @@ const NAV_ITEMS = [
   { id: 'history', label: 'Тарых & Чыгым', icon: '📊' },
   { id: 'services', label: 'Кызматтар', icon: '📈' },
   { id: 'profile', label: 'Профиль', icon: '👤' },
+  { id: 'bio', label: 'Өмүр баяны', icon: '📖' },
 ];
 
 const PAYMENT_CATS = [
@@ -37,10 +40,29 @@ const VIRTUAL_STORES = [
 export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('bizbank_theme') || 'light');
   const [snow, setSnow] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [btnLoading, setBtnLoading] = useState(false);
+  const [authBioOpen, setAuthBioOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('home');
+  const loaderTimerRef = useRef(null);
+
+  const withLoader = (fn, ms = 380) => {
+    clearTimeout(loaderTimerRef.current);
+    setBtnLoading(true);
+    loaderTimerRef.current = setTimeout(() => {
+      try { fn?.(); } finally { setBtnLoading(false); }
+    }, ms);
+  };
+
+  const goTab = (nextTab) => {
+    withLoader(() => {
+      setTab(nextTab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 340);
+  };
 
   // UI overlays
   const [toast, setToast] = useState('');
@@ -318,29 +340,52 @@ export default function App() {
 
   const secScore = user ? 55 + (user.pin_enabled ? 15 : 0) + (user.two_factor ? 20 : 0) + (user.three_ds ? 10 : 0) : 0;
 
-  if (loading) {
-    return (
-      <div className="splash-screen">
-        <SnowCanvas enabled={snow} density={50} />
-        <div className="brand-logo lg">B</div>
-        <div style={{ marginTop: 14, fontWeight: 700, fontSize: '1.1rem' }}>Bizbank жүктөлүүдө...</div>
+  const actionLoaderEl = btnLoading && (
+    <div className="action-loader" role="status" aria-label="Жүктөлүүдө">
+      <div className="action-loader-card">
+        <div className="loader-spinner" />
+        <span>Жүктөлүүдө...</span>
       </div>
+    </div>
+  );
+
+  if (showSplash || loading) {
+    return (
+      <>
+        <SnowCanvas enabled={snow} density={80} />
+        <SplashScreen duration={2700} onDone={() => setShowSplash(false)} />
+      </>
     );
   }
 
   if (!data) {
+    if (authBioOpen) {
+      return (
+        <div className="bio-standalone-shell">
+          <SnowCanvas enabled={snow} density={55} />
+          <div className="bio-standalone-inner">
+            <AuthorBioView onBack={() => withLoader(() => setAuthBioOpen(false), 320)} />
+          </div>
+          {actionLoaderEl}
+          {toast && <div className="toast">{toast}</div>}
+        </div>
+      );
+    }
     return (
       <>
         <SnowCanvas enabled={snow} density={75} />
         <AuthScreen
           initialMode={authMode}
-          onAuthSuccess={handleAuthSuccess}
+          onAuthSuccess={(tok, payload) => withLoader(() => handleAuthSuccess(tok, payload), 420)}
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
           snow={snow}
           onToggleSnow={() => setSnow((s) => !s)}
           notify={notify}
+          withLoader={withLoader}
+          onOpenBio={() => withLoader(() => setAuthBioOpen(true), 360)}
         />
+        {actionLoaderEl}
         {toast && <div className="toast">{toast}</div>}
       </>
     );
@@ -375,6 +420,7 @@ export default function App() {
     history: ['Тарых & Аналитика', 'Киреше жана чыгымдардын так эсеби'],
     services: ['Кызматтар & Копилка', 'Депозит 16%, онлайн кредит, максаттар жана бонус'],
     profile: ['Профиль & Коопсуздук', `${user.full_name} · ${user.iban}`],
+    bio: ['Сайтты түзгөн адамдын өмүр баяны', 'Асан уулу Акжол · BizBank тарыхы · ОшТУ'],
   }[tab];
 
   const fromCardObj = data.cards.find((c) => c.id === Number(tFromId)) || data.cards[0];
@@ -394,7 +440,7 @@ export default function App() {
             </svg>
           </div>
           <div className="brand-text">
-            <span className="brand-name">Bizbank</span>
+            <span className="brand-name">BizBank</span>
             <span className="brand-tag">Ош · Санарип банк</span>
           </div>
         </div>
@@ -405,7 +451,7 @@ export default function App() {
               key={item.id}
               id={`nav-${item.id}`}
               className={`nav-item ${tab === item.id ? 'active' : ''}`}
-              onClick={() => setTab(item.id)}
+              onClick={() => goTab(item.id)}
             >
               <span className="nav-emoji">{item.icon}</span>
               <span>{item.label}</span>
@@ -414,11 +460,11 @@ export default function App() {
         </nav>
 
         <div className="sidebar-footer">
-          <button className="qr-sidebar-btn" onClick={() => setQrOpen(true)}>
+          <button className="qr-sidebar-btn" onClick={() => withLoader(() => setQrOpen(true), 260)}>
             <span>📱</span> QR Төлөм (5% ★)
           </button>
 
-          <button className="profile-mini" onClick={() => setTab('profile')}>
+          <button className="profile-mini" onClick={() => goTab('profile')}>
             {user.avatar_url ? (
               <img src={user.avatar_url} alt={user.full_name} className="avatar avatar-img" />
             ) : (
@@ -476,7 +522,7 @@ export default function App() {
             <div className="tab-view active">
               {/* Osh Winter Banner + Stories */}
               <div className="stories-strip">
-                <button className="story-card story-osh" onClick={() => setTab('services')}>
+                <button className="story-card story-osh" onClick={() => goTab('services')}>
                   <img src="/osh-winter.jpg" alt="" className="story-osh-img" />
                   <div className="story-osh-shade" />
                   <div className="story-osh-text">
@@ -484,7 +530,7 @@ export default function App() {
                     <span>Жаңы жылдык акция</span>
                   </div>
                 </button>
-                <button className="story-card story-green" onClick={() => setTab('cards')}>
+                <button className="story-card story-green" onClick={() => goTab('cards')}>
                   <span className="story-emoji">💎</span>
                   <div><strong>Virtual Visa</strong><span>Онлайн төлөм 3% ★</span></div>
                 </button>
@@ -492,7 +538,7 @@ export default function App() {
                   <span className="story-emoji">📱</span>
                   <div><strong>5% Кэшбэк</strong><span>QR төлөмдөргө</span></div>
                 </button>
-                <button className="story-card story-dark" onClick={() => setTab('profile')}>
+                <button className="story-card story-dark" onClick={() => goTab('profile')}>
                   <span className="story-emoji">🛡️</span>
                   <div><strong>Коопсуздук {secScore}%</strong><span>Профиль &amp; 2FA</span></div>
                 </button>
@@ -507,7 +553,7 @@ export default function App() {
                         <span className="balance-label">Жалпы баланс (бардык эсептер)</span>
                         <div className="balance-amount">{hidden ? '•••••••• сом' : `${fmtNum(totalKgs, 2)} сом`}</div>
                       </div>
-                      <button className="bonus-chip" onClick={() => setTab('services')}>
+                      <button className="bonus-chip" onClick={() => goTab('services')}>
                         <span className="bonus-star">★</span>
                         <strong>{hidden ? '•••' : fmtNum(user.bonus, 0)}</strong> бонус
                       </button>
@@ -520,10 +566,10 @@ export default function App() {
                     </div>
 
                     <div className="quick-actions">
-                      <button className="qa-btn" onClick={() => setTab('transfers')}><span className="qa-icon">↗️</span><span>Которуу</span></button>
+                      <button className="qa-btn" onClick={() => goTab('transfers')}><span className="qa-icon">↗️</span><span>Которуу</span></button>
                       <button className="qa-btn" onClick={() => setModal({ type: 'topup', payload: data.cards[0] })}><span className="qa-icon">➕</span><span>Толуктоо</span></button>
                       <button className="qa-btn" onClick={() => setQrOpen(true)}><span className="qa-icon">📱</span><span>QR төлөм</span></button>
-                      <button className="qa-btn" onClick={() => setTab('services')}><span className="qa-icon">💰</span><span>Кредит</span></button>
+                      <button className="qa-btn" onClick={() => goTab('services')}><span className="qa-icon">💰</span><span>Кредит</span></button>
                     </div>
                   </div>
 
@@ -531,11 +577,11 @@ export default function App() {
                   <section>
                     <div className="section-header">
                       <h2>Менин карталарым ({data.cards.length})</h2>
-                      <button className="link-btn" onClick={() => setTab('cards')}>Virtual Visa башкаруу →</button>
+                      <button className="link-btn" onClick={() => goTab('cards')}>Virtual Visa башкаруу →</button>
                     </div>
                     <div className="cards-strip">
                       {data.cards.slice(0, 3).map((c) => (
-                        <BankCard key={c.id} card={c} revealed={revealedIds.has(c.id)} hiddenBalance={hidden} onClick={() => setTab('cards')} />
+                        <BankCard key={c.id} card={c} revealed={revealedIds.has(c.id)} hiddenBalance={hidden} onClick={() => goTab('cards')} />
                       ))}
                     </div>
                   </section>
@@ -544,7 +590,7 @@ export default function App() {
                   <section>
                     <div className="section-header">
                       <h2>Тез төлөмдөр (Ош &amp; Кыргызстан)</h2>
-                      <button className="link-btn" onClick={() => setTab('payments')}>Бардык кызматтар →</button>
+                      <button className="link-btn" onClick={() => goTab('payments')}>Бардык кызматтар →</button>
                     </div>
                     <div className="services-grid">
                       {data.providers.slice(0, 6).map((p) => (
@@ -584,7 +630,7 @@ export default function App() {
                     <div className="panel-card">
                       <div className="panel-header">
                         <h2>Копилка (Максаттар)</h2>
-                        <button className="link-btn" onClick={() => setTab('services')}>Баары →</button>
+                        <button className="link-btn" onClick={() => goTab('services')}>Баары →</button>
                       </div>
                       <div className="goals-mini-list">
                         {data.goals.slice(0, 2).map((g) => {
@@ -608,7 +654,7 @@ export default function App() {
                   <div className="panel-card">
                     <div className="panel-header">
                       <h2>Акыркы операциялар</h2>
-                      <button className="link-btn" onClick={() => setTab('history')}>Баары →</button>
+                      <button className="link-btn" onClick={() => goTab('history')}>Баары →</button>
                     </div>
                     <div className="tx-list">
                       {data.transactions.slice(0, 5).map((tx) => (
@@ -1197,28 +1243,36 @@ export default function App() {
               </div>
             </div>
           )}
+          {/* ==================== FOUNDER BIOGRAPHY & BANK HISTORY ==================== */}
+          {tab === 'bio' && <AuthorBioView user={user} />}
+
           <footer className="author-footer">
-            © 2026 Bizbank · Ош, Кыргызстан · Жасап чыккан: <strong>Асан уулу Акжол</strong>
+            © 2026 <strong>BizBank</strong> · Ош, Кыргызстан ·{' '}
+            <button type="button" className="link-btn" onClick={() => goTab('bio')}>
+              Жасап чыккан: <strong>Асан уулу Акжол</strong> (Өмүр баяны →)
+            </button>
           </footer>
         </main>
       </div>
 
+      {actionLoaderEl}
+
       {/* Floating 24/7 Support Chat Button */}
-      <button className="support-fab" onClick={() => setSupportOpen((v) => !v)} title="24/7 Жардам чаты">
+      <button className="support-fab" onClick={() => withLoader(() => setSupportOpen((v) => !v), 220)} title="24/7 Жардам чаты">
         💬
       </button>
       <SupportDrawer open={supportOpen} onClose={() => setSupportOpen(false)} faq={data.faq} />
 
       {/* Mobile Bottom Nav */}
       <nav className="bottom-nav">
-        {[['home', '🏠', 'Башкы'], ['transfers', '↗️', 'Которуу']].map(([id, ic, lb]) => (
-          <button key={id} className={`bnav-item ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>
+        {[['home', '🏠', 'Башкы'], ['cards', '💎', 'Visa']].map(([id, ic, lb]) => (
+          <button key={id} className={`bnav-item ${tab === id ? 'active' : ''}`} onClick={() => goTab(id)}>
             <span style={{ fontSize: '1.15rem' }}>{ic}</span><span>{lb}</span>
           </button>
         ))}
-        <button className="bnav-qr" onClick={() => setQrOpen(true)}>📱</button>
-        {[['cards', '💎', 'Visa'], ['profile', '👤', 'Профиль']].map(([id, ic, lb]) => (
-          <button key={id} className={`bnav-item ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>
+        <button className="bnav-qr" onClick={() => withLoader(() => setQrOpen(true), 260)}>📱</button>
+        {[['bio', '📖', 'Өмүр баян'], ['profile', '👤', 'Профиль']].map(([id, ic, lb]) => (
+          <button key={id} className={`bnav-item ${tab === id ? 'active' : ''}`} onClick={() => goTab(id)}>
             <span style={{ fontSize: '1.15rem' }}>{ic}</span><span>{lb}</span>
           </button>
         ))}

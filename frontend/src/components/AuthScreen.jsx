@@ -1,9 +1,30 @@
 import { useEffect, useState } from 'react';
 import { api, firstNameOf, getLastUser, initialsOf } from '../api';
+import BiometricModal from './BiometricModal';
 
-export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme, onToggleTheme, snow, onToggleSnow, notify }) {
-  const lastUser = getLastUser();
-  const [mode, setMode] = useState(initialMode === 'pin' && lastUser ? 'pin' : 'login');
+export default function AuthScreen({
+  initialMode = 'login',
+  onAuthSuccess,
+  theme,
+  onToggleTheme,
+  snow,
+  onToggleSnow,
+  notify,
+  withLoader,
+  onOpenBio,
+}) {
+  const lastUser = getLastUser() || {
+    phone: '+996 777 268 153',
+    full_name: 'Асан уулу Акжол',
+    pin_enabled: true,
+    avatar_url: '',
+  };
+  const [mode, setMode] = useState(initialMode === 'pin' ? 'pin' : 'login');
+  const [bioType, setBioType] = useState(null); // 'face' | 'finger' | null
+  const switchAuthMode = (next) => {
+    if (withLoader) withLoader(() => setMode(next), 320);
+    else setMode(next);
+  };
 
   // Login state
   const [phone, setPhone] = useState('');
@@ -373,11 +394,17 @@ export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme
                 </div>
               )}
 
-              {lastUser && lastUser.pin_enabled && (
-                <button type="button" className="btn-ghost-pin" onClick={() => { setPinBuf(''); setPinErr(''); setMode('pin'); }}>
-                  🔒 PIN-код менен кирүү ({firstNameOf(lastUser.full_name)})
+              <div className="bio-quick-row">
+                <button type="button" className="bio-pill-btn" id="faceIdBtn" onClick={() => setBioType('face')}>
+                  <span>😊</span> Face ID
                 </button>
-              )}
+                <button type="button" className="bio-pill-btn" id="fingerBtn" onClick={() => setBioType('finger')}>
+                  <span>👆</span> Бармак изи
+                </button>
+                <button type="button" className="bio-pill-btn" id="pinTabBtn" onClick={() => { setPinBuf(''); setPinErr(''); switchAuthMode('pin'); }}>
+                  <span>🔢</span> PIN-код
+                </button>
+              </div>
 
               <div className="auth-divider"><span>же</span></div>
               <button type="button" className="btn-secondary btn-lg" id="demoLoginBtn" onClick={handleDemoLogin} disabled={busy}>
@@ -520,17 +547,42 @@ export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
                   <button key={d} type="button" onClick={() => handlePinDigit(d)}>{d}</button>
                 ))}
-                <button type="button" className="pin-action" onClick={() => setMode('login')}>Пароль</button>
+                <button type="button" className="pin-action" onClick={() => switchAuthMode('login')}>Пароль</button>
                 <button type="button" onClick={() => handlePinDigit('0')}>0</button>
                 <button type="button" className="pin-action" onClick={() => setPinBuf((b) => b.slice(0, -1))}>⌫</button>
+              </div>
+              <div className="bio-quick-row" style={{ width: '100%', marginTop: 6 }}>
+                <button type="button" className="bio-pill-btn" onClick={() => setBioType('face')}>
+                  <span>😊</span> Face ID
+                </button>
+                <button type="button" className="bio-pill-btn" onClick={() => setBioType('finger')}>
+                  <span>👆</span> Бармак изи
+                </button>
               </div>
             </div>
           )}
         </div>
+
+        {onOpenBio && (
+          <button type="button" className="auth-bio-link" id="openBioFromAuthBtn" onClick={onOpenBio}>
+            📖 Сайтты түзгөн адамдын өмүр баяны &amp; Банктын тарыхы →
+          </button>
+        )}
+
         <div className="author-credit-auth">
-          © 2026 Bizbank · Жасап чыккан: <strong>Асан уулу Акжол</strong>
+          © 2026 BizBank · Жасап чыккан: <strong>Асан уулу Акжол</strong>
         </div>
       </div>
+
+      <BiometricModal
+        type={bioType}
+        open={Boolean(bioType)}
+        onClose={() => setBioType(null)}
+        onSuccess={() => {
+          setBioType(null);
+          handleDemoLogin();
+        }}
+      />
     </div>
   );
 }

@@ -9,6 +9,7 @@ const SECTIONS = [
   { tab: 'history', icon: '📊', title: 'Тарых & Аналитика', sub: 'Киреше жана чыгаша' },
   { tab: 'services', icon: '📈', title: 'Кызматтар', sub: 'Депозит 16%, кредит, Копилка' },
   { tab: 'profile', icon: '👤', title: 'Профиль & Коопсуздук', sub: 'Аты-жөнү, ИНН, пароль, 2FA, PIN' },
+  { tab: 'bio', icon: '📖', title: 'Сайтты түзгөн адамдын өмүр баяны', sub: 'Асан уулу Акжол · Банктын тарыхы · ОшТУ' },
 ];
 
 export default function GlobalSearchModal({ open, onClose, data, onNavigate, onPayProvider, onSelectContact, onSelectTx }) {
