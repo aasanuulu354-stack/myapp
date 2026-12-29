@@ -78,6 +78,7 @@ class ProfileReq(BaseModel):
     address: str = ""
     inn: str = ""
     passport_id: str = ""
+    avatar_url: Optional[str] = None
 
 
 class SecurityReq(BaseModel):
@@ -313,7 +314,7 @@ def forgot_request(req: ForgotReq):
             (phone_key, code, expires),
         )
         conn.commit()
-        return {"message": "SMS-код жөнөтүлдү", "demo_code": code, "phone": user["phone"]}
+        return {"message": "Демо SMS-код экранда көрсөтүлдү (реалдуу SMS үчүн SMS-шлюз туташтыруу керек)", "demo_code": code, "phone": user["phone"]}
 
 
 @app.post("/api/auth/forgot/reset")
@@ -363,11 +364,18 @@ def bootstrap(auth=Depends(get_current_user)):
 def update_profile(req: ProfileReq, auth=Depends(get_current_user)):
     user, _ = auth
     with get_conn() as conn:
-        conn.execute(
-            """UPDATE users SET full_name=?, email=?, birth_date=?, city=?, address=?, inn=?, passport_id=?
-               WHERE id=?""",
-            (req.full_name.strip(), req.email.strip(), req.birth_date.strip(), req.city.strip(), req.address.strip(), req.inn.strip(), req.passport_id.strip(), user["id"]),
-        )
+        if req.avatar_url is not None:
+            conn.execute(
+                """UPDATE users SET full_name=?, email=?, birth_date=?, city=?, address=?, inn=?, passport_id=?, avatar_url=?
+                   WHERE id=?""",
+                (req.full_name.strip(), req.email.strip(), req.birth_date.strip(), req.city.strip(), req.address.strip(), req.inn.strip(), req.passport_id.strip(), req.avatar_url, user["id"]),
+            )
+        else:
+            conn.execute(
+                """UPDATE users SET full_name=?, email=?, birth_date=?, city=?, address=?, inn=?, passport_id=?
+                   WHERE id=?""",
+                (req.full_name.strip(), req.email.strip(), req.birth_date.strip(), req.city.strip(), req.address.strip(), req.inn.strip(), req.passport_id.strip(), user["id"]),
+            )
         conn.commit()
         row = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
         return get_bootstrap_payload(conn, row)

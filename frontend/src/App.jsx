@@ -265,6 +265,50 @@ export default function App() {
     } catch (err) { notify(err.message); }
   };
 
+  const handleAvatarFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return notify('Сүрөт файлын тандаңыз (JPG/PNG)');
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = async () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        try {
+          const res = await api('/api/profile', {
+            method: 'PUT',
+            body: JSON.stringify({ ...profileForm, avatar_url: dataUrl }),
+          });
+          syncData(res);
+          notify('Профиль сүрөтү сакталды! ✓');
+        } catch (err) { notify(err.message); }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleRemoveAvatar = async () => {
+    try {
+      const res = await api('/api/profile', {
+        method: 'PUT',
+        body: JSON.stringify({ ...profileForm, avatar_url: '' }),
+      });
+      syncData(res);
+      notify('Сүрөт өчүрүлдү');
+    } catch (err) { notify(err.message); }
+  };
+
   const handleUpdateSec = async (patch) => {
     try {
       const res = await api('/api/security', { method: 'PUT', body: JSON.stringify(patch) });
@@ -375,9 +419,13 @@ export default function App() {
           </button>
 
           <button className="profile-mini" onClick={() => setTab('profile')}>
-            <div className="avatar">{initialsOf(user.full_name)}</div>
+            {user.avatar_url ? (
+              <img src={user.avatar_url} alt={user.full_name} className="avatar avatar-img" />
+            ) : (
+              <div className="avatar">{initialsOf(user.full_name)}</div>
+            )}
             <div className="profile-info">
-              <div className="profile-name">{user.full_name.split(' ').slice(0, 2).join(' ')}</div>
+              <div className="profile-name">{user.full_name}</div>
               <div className="profile-status">{user.tariff} ✓</div>
             </div>
           </button>
@@ -1006,13 +1054,35 @@ export default function App() {
             <div className="tab-view active">
               <div className="profile-hero panel-card">
                 <div className="sec-hero-left">
-                  <div className="avatar xl">{initialsOf(user.full_name)}</div>
+                  <div className="avatar-upload-wrap">
+                    {user.avatar_url ? (
+                      <img src={user.avatar_url} alt={user.full_name} className="avatar xl avatar-img" />
+                    ) : (
+                      <div className="avatar xl">{initialsOf(user.full_name)}</div>
+                    )}
+                    <label className="avatar-cam-btn" title="Сүрөт коюу / алмаштыруу">
+                      📷
+                      <input id="avatarFileInput" type="file" accept="image/*" onChange={handleAvatarFile} hidden />
+                    </label>
+                  </div>
                   <div>
                     <h2>{user.full_name}</h2>
                     <div className="profile-hero-meta">
                       <span>📱 {user.phone}</span>
+                      {user.email && <span>✉️ {user.email}</span>}
                       <span>📍 {user.city}</span>
                       <span className="verified-pill">✓ Тастыкталган</span>
+                    </div>
+                    <div className="avatar-actions-row">
+                      <label className="copy-inline" style={{ marginLeft: 0, cursor: 'pointer' }}>
+                        📷 {user.avatar_url ? 'Сүрөттү алмаштыруу' : 'Сүрөт коюу'}
+                        <input type="file" accept="image/*" onChange={handleAvatarFile} hidden />
+                      </label>
+                      {user.avatar_url && (
+                        <button type="button" className="copy-inline" style={{ color: '#fda4af' }} onClick={handleRemoveAvatar}>
+                          Сүрөттү өчүрүү
+                        </button>
+                      )}
                     </div>
                     <div className="muted" style={{ color: 'rgba(255,255,255,.7)', marginTop: 4 }}>
                       Эсеп IBAN: <strong>{user.iban}</strong>{' '}
@@ -1454,7 +1524,16 @@ function ActionModal({ modal, onClose, data, syncData, notify, setReceipt, convC
           }}>
             <div style={{ fontSize: '2rem' }}>📲</div>
             <h2>SMS-код менен ырастоо</h2>
-            <p className="muted">Демо SMS код: <strong>{modal.payload.code}</strong></p>
+            <div className="sms-honest-note" style={{ textAlign: 'left' }}>
+              ℹ️ Реалдуу телефонго SMS жөнөтүү үчүн SMS-шлюз (Nikita SMS / Twilio) туташкан эмес — ошондуктан демо код экранда көрсөтүлдү.
+            </div>
+            <div className="demo-sms-banner" style={{ textAlign: 'left' }}>
+              <div>
+                <div className="sms-banner-title">📩 Bizbank SMS</div>
+                <div className="sms-banner-code">Код: <strong>{modal.payload.code}</strong></div>
+              </div>
+              <button type="button" className="btn-secondary sm" onClick={() => setVal1(modal.payload.code)}>Кодду коюу</button>
+            </div>
             <input className="input-field amount-big" style={{ textAlign: 'center', letterSpacing: '0.3em' }} maxLength={4} value={val1} onChange={(e) => setVal1(e.target.value)} required />
             <button type="submit" className="btn-primary btn-lg">Ырастоо</button>
           </form>

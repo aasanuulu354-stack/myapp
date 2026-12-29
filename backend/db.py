@@ -208,11 +208,16 @@ def init_db() -> None:
             );
             """
         )
+        # Safe migration for existing databases
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
+        if "avatar_url" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN avatar_url TEXT DEFAULT ''")
+            conn.commit()
         seed_demo_user(conn)
 
 
 def seed_demo_user(conn: sqlite3.Connection) -> None:
-    demo_key = normalize_phone("+996 555 884 001")
+    demo_key = normalize_phone("+996 777 268 153")
     row = conn.execute("SELECT id FROM users WHERE phone_key = ?", (demo_key,)).fetchone()
     if row:
         return
@@ -224,23 +229,24 @@ def seed_demo_user(conn: sqlite3.Connection) -> None:
         """
         INSERT INTO users (
             phone_key, phone, full_name, email, birth_date, city, address,
-            inn, passport_id, iban, tariff, avatar_color, salt, password_hash,
+            inn, passport_id, iban, tariff, avatar_color, avatar_url, salt, password_hash,
             pin_hash, bonus, two_factor, pin_enabled, three_ds, daily_limit, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             demo_key,
-            "+996 555 884 001",
-            "Асанов Бекзат Нурланович",
-            "bekzat.asanov@bizbank.kg",
-            "1996-05-14",
+            "+996 777 268 153",
+            "Асан уулу Акжол",
+            "aasanuulu354@gmail.com",
+            "2000-01-01",
             "Ош ш.",
-            "Курманжан Датка көч., 142-үй, 18-бат.",
-            "21405199600482",
+            "Курманжан Датка көч., 142-үй",
+            "20101200000482",
             "ID 2489105",
-            "KG48BIZB001000884001",
+            "KG48BIZB001000268153",
             "Bizbank Plus · Кыш 2026",
             "#009d65",
+            "",
             salt,
             pwd_hash,
             pin_hash,
@@ -332,6 +338,7 @@ def user_public_dict(row: sqlite3.Row) -> Dict[str, Any]:
         "iban": row["iban"],
         "tariff": row["tariff"],
         "avatar_color": row["avatar_color"],
+        "avatar_url": row["avatar_url"] or "",
         "bonus": row["bonus"],
         "two_factor": bool(row["two_factor"]),
         "pin_enabled": bool(row["pin_enabled"]),

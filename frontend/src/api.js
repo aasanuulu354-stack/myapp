@@ -19,8 +19,17 @@ export function getLastUser() {
 }
 
 export function setLastUser(user) {
-  if (user) localStorage.setItem(LAST_USER_KEY, JSON.stringify({ phone: user.phone, full_name: user.full_name, pin_enabled: user.pin_enabled }));
-  else localStorage.removeItem(LAST_USER_KEY);
+  if (user) {
+    localStorage.setItem(
+      LAST_USER_KEY,
+      JSON.stringify({
+        phone: user.phone,
+        full_name: user.full_name,
+        pin_enabled: user.pin_enabled,
+        avatar_url: user.avatar_url || '',
+      })
+    );
+  } else localStorage.removeItem(LAST_USER_KEY);
 }
 
 export async function api(path, options = {}) {
@@ -62,10 +71,14 @@ export function initialsOf(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return 'BB';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  if (parts.length >= 3 && /^(уулу|кызы)$/i.test(parts[1])) {
+    return (parts[0][0] + parts[2][0]).toUpperCase();
+  }
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
 export function firstNameOf(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 3 && /^(уулу|кызы)$/i.test(parts[1])) return parts[2];
   return parts.length >= 2 ? parts[1] : parts[0] || 'Дос';
 }

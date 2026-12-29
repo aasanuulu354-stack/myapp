@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, getLastUser, initialsOf } from '../api';
+import { api, firstNameOf, getLastUser, initialsOf } from '../api';
 
 export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme, onToggleTheme, snow, onToggleSnow, notify }) {
   const lastUser = getLastUser();
@@ -110,7 +110,7 @@ export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme
         body: JSON.stringify({ phone, password }),
       });
       onAuthSuccess(res.token, res.data);
-      notify(`Кош келиңиз, ${res.data.user.full_name.split(' ')[1] || res.data.user.full_name}! ❄️`);
+      notify(`Кош келиңиз, ${firstNameOf(res.data.user.full_name)}! ❄️`);
     } catch (err) {
       setLoginErr(err.message);
     } finally {
@@ -119,17 +119,17 @@ export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme
   };
 
   const handleDemoLogin = async () => {
-    setPhone('+996 555 884 001');
+    setPhone('+996 777 268 153');
     setPassword('Bizbank2026');
     setLoginErr('');
     setBusy(true);
     try {
       const res = await api('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ phone: '+996 555 884 001', password: 'Bizbank2026' }),
+        body: JSON.stringify({ phone: '+996 777 268 153', password: 'Bizbank2026' }),
       });
       onAuthSuccess(res.token, res.data);
-      notify('Ош демо аккаунтуна кирдиңиз! 🏔️');
+      notify('Кош келиңиз, Акжол! (Ош демо) 🏔️');
     } catch (err) {
       setLoginErr(err.message);
     } finally {
@@ -174,7 +174,7 @@ export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme
       });
       setDemoSmsCode(res.demo_code);
       setForgotStep(2);
-      setForgotMsg(`SMS-код жөнөтүлдү! (Демо код: ${res.demo_code})`);
+      setForgotMsg(`Демо SMS-код экранда жогоруда көрсөтүлдү: ${res.demo_code}`);
     } catch (err) {
       setForgotErr(err.message);
     } finally {
@@ -312,7 +312,7 @@ export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme
                   id="loginPhone"
                   type="tel"
                   className="input-field"
-                  placeholder="+996 555 884 001"
+                  placeholder="+996 777 268 153"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   autoComplete="username"
@@ -326,7 +326,7 @@ export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme
                     type="button"
                     className="link-btn sm"
                     id="forgotPasswordBtn"
-                    onClick={() => { setForgotPhone(phone); setForgotStep(1); setForgotErr(''); setForgotMsg(''); setMode('forgot'); }}
+                    onClick={() => { setForgotPhone(phone); setForgotStep(1); setForgotErr(''); setForgotMsg(''); setDemoSmsCode(''); setMode('forgot'); }}
                   >
                     Паролду унуттуңузбу?
                   </button>
@@ -375,16 +375,16 @@ export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme
 
               {lastUser && lastUser.pin_enabled && (
                 <button type="button" className="btn-ghost-pin" onClick={() => { setPinBuf(''); setPinErr(''); setMode('pin'); }}>
-                  🔒 PIN-код менен кирүү ({lastUser.full_name.split(' ')[1] || lastUser.phone})
+                  🔒 PIN-код менен кирүү ({firstNameOf(lastUser.full_name)})
                 </button>
               )}
 
               <div className="auth-divider"><span>же</span></div>
               <button type="button" className="btn-secondary btn-lg" id="demoLoginBtn" onClick={handleDemoLogin} disabled={busy}>
-                Демо аккаунт менен көрүү (Ош)
+                Демо аккаунт менен көрүү (Акжол)
               </button>
               <p className="auth-footnote">
-                Демо: <strong>+996 555 884 001</strong> · пароль: <strong>Bizbank2026</strong> · PIN: <strong>1234</strong>
+                Демо: <strong>+996 777 268 153</strong> · пароль: <strong>Bizbank2026</strong> · PIN: <strong>1234</strong>
               </p>
             </form>
           )}
@@ -444,28 +444,44 @@ export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme
           {/* ========== FORGOT PASSWORD ========== */}
           {mode === 'forgot' && (
             <div className="auth-form">
-              <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setMode('login')}>
+              <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => { setDemoSmsCode(''); setMode('login'); }}>
                 ← Кирүүгө кайтуу
               </button>
               <div>
                 <h2>Паролду калыбына келтирүү</h2>
                 <p className="muted">
-                  {forgotStep === 1 ? 'Катталган телефон номериңизди жазыңыз — SMS-код жөнөтөбүз' : 'SMS-кодду жазып, жаңы пароль коюңуз'}
+                  {forgotStep === 1
+                    ? 'Катталган телефон номериңизди жазыңыз (демо SMS-код экранда пайда болот)'
+                    : 'Экрандагы SMS-кодду жазып, жаңы пароль коюңуз'}
                 </p>
+              </div>
+
+              <div className="sms-honest-note">
+                ℹ️ <strong>SMS тууралуу:</strong> бул демо сайтта реалдуу SMS-шлюз (Nikita SMS / Twilio) туташкан эмес, ошондуктан телефонго SMS барбайт — ырастоо коду түз <strong>ушул экранда</strong> көрсөтүлөт.
               </div>
 
               {forgotStep === 1 ? (
                 <form onSubmit={handleForgotRequest} className="stack-form">
                   <div className="form-group">
                     <label htmlFor="forgotPhoneInput">Телефон номери</label>
-                    <input id="forgotPhoneInput" type="tel" className="input-field" placeholder="+996 555 884 001" value={forgotPhone} onChange={(e) => setForgotPhone(e.target.value)} required />
+                    <input id="forgotPhoneInput" type="tel" className="input-field" placeholder="+996 777 268 153" value={forgotPhone} onChange={(e) => setForgotPhone(e.target.value)} required />
                   </div>
                   {forgotErr && <div className="auth-error">{forgotErr}</div>}
-                  <button type="submit" className="btn-primary btn-lg" disabled={busy}>SMS-код алуу</button>
+                  <button type="submit" className="btn-primary btn-lg" disabled={busy}>Демо SMS-код алуу</button>
                 </form>
               ) : (
                 <form onSubmit={handleForgotReset} className="stack-form">
-                  {forgotMsg && <div className="auth-success">{forgotMsg}</div>}
+                  {demoSmsCode && (
+                    <div className="demo-sms-banner" id="demoSmsBanner">
+                      <div>
+                        <div className="sms-banner-title">📩 Bizbank SMS ({forgotPhone})</div>
+                        <div className="sms-banner-code">Сиздин код: <strong>{demoSmsCode}</strong></div>
+                      </div>
+                      <button type="button" className="btn-secondary sm" onClick={() => setForgotCode(demoSmsCode)}>
+                        Кодду коюу
+                      </button>
+                    </div>
+                  )}
                   <div className="form-group">
                     <label htmlFor="forgotCodeInput">SMS-код (4 сан)</label>
                     <input id="forgotCodeInput" className="input-field" inputMode="numeric" maxLength={4} placeholder={demoSmsCode || '••••'} value={forgotCode} onChange={(e) => setForgotCode(e.target.value.replace(/\D/g, '').slice(0, 4))} required />
@@ -485,7 +501,11 @@ export default function AuthScreen({ initialMode = 'login', onAuthSuccess, theme
           {mode === 'pin' && lastUser && (
             <div className="pin-box">
               <div className="pin-user-chip">
-                <div className="avatar lg">{initialsOf(lastUser.full_name)}</div>
+                {lastUser.avatar_url ? (
+                  <img src={lastUser.avatar_url} alt={lastUser.full_name} className="avatar lg avatar-img" />
+                ) : (
+                  <div className="avatar lg">{initialsOf(lastUser.full_name)}</div>
+                )}
                 <div>
                   <strong>{lastUser.full_name}</strong>
                   <div className="muted">{lastUser.phone}</div>
