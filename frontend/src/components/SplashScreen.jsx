@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import BizBankLogo from './BizBankLogo';
 
-export default function SplashScreen({ onDone, duration = 2700 }) {
+export default function SplashScreen({ onDone, duration = 2600 }) {
   const [progress, setProgress] = useState(0);
   const [leaving, setLeaving] = useState(false);
 
@@ -23,19 +24,15 @@ export default function SplashScreen({ onDone, duration = 2700 }) {
 
   return (
     <div className={`boz-splash ${leaving ? 'leaving' : ''}`} role="status" aria-label="BizBank жүктөлүүдө">
-      <img src="/boz-uy-winter.jpg" alt="Кыргыздын улуттук боз үйү — кышкы көрүнүш" className="boz-splash-img" />
+      <img src="/boz-uy-winter.jpg" alt="Кыргыздын улуттук боз үйү" className="boz-splash-img" />
       <div className="boz-splash-overlay" />
 
       <div className="boz-splash-content">
-        <div className="boz-emblem">
-          <svg width="42" height="42" viewBox="0 0 24 24" fill="none">
-            <text x="11" y="18" fontFamily="Manrope, Inter, Arial, sans-serif" fontSize="18" fontWeight="900" textAnchor="middle" fill="white">B</text>
-            <circle cx="19" cy="6" r="2.3" fill="#F5B700" />
-          </svg>
+        <div className="boz-emblem-wrap">
+          <BizBankLogo size={92} />
         </div>
 
         <h1 className="boz-splash-title">BizBank</h1>
-        <p className="boz-splash-sub">Кыргызстандын заманбап санарип банкы</p>
 
         <div className="boz-loader-wrap">
           <div className="boz-loader-track">
@@ -45,10 +42,6 @@ export default function SplashScreen({ onDone, duration = 2700 }) {
             <span>Жүктөлүүдө...</span>
             <strong>{Math.round(progress)}%</strong>
           </div>
-        </div>
-
-        <div className="boz-splash-author">
-          Жасап чыккан: <strong>Асан уулу Акжол</strong> · Кичик-Алай · Ош
         </div>
       </div>
     </div>

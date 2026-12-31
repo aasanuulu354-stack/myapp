@@ -3,6 +3,7 @@ import { api, firstNameOf, fmtMoney, fmtNum, getToken, initialsOf, maskCard, set
 import AuthScreen from './components/AuthScreen';
 import AuthorBioView from './components/AuthorBioView';
 import BankCard from './components/BankCard';
+import BizBankLogo from './components/BizBankLogo';
 import GlobalSearchModal from './components/GlobalSearchModal';
 import QrModal from './components/QrModal';
 import SnowCanvas from './components/SnowCanvas';
@@ -433,12 +434,7 @@ export default function App() {
       {/* Sidebar */}
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-logo">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <text x="11" y="18" fontFamily="Manrope, Inter, Arial, sans-serif" fontSize="18" fontWeight="800" textAnchor="middle" fill="white">B</text>
-              <circle cx="19" cy="6" r="2.3" fill="#F5B700" />
-            </svg>
-          </div>
+          <BizBankLogo size={42} />
           <div className="brand-text">
             <span className="brand-name">BizBank</span>
             <span className="brand-tag">Ош · Санарип банк</span>
@@ -486,8 +482,8 @@ export default function App() {
         <header className="topbar">
           <div className="topbar-left">
             <div className="mobile-brand">
-              <div className="brand-logo sm">B</div>
-              <span className="mobile-brand-name">Bizbank</span>
+              <BizBankLogo size={34} />
+              <span className="mobile-brand-name">BizBank</span>
             </div>
             <div className="page-greeting">
               <h1>{pageMeta[0]}</h1>

@@ -198,6 +198,7 @@ button { cursor: pointer; border: none; background: none; }
   right: 24px;
   display: flex;
   gap: 8px;
+  z-index: 20;
 }
 
 .auth-card {
@@ -1011,22 +1012,23 @@ input:checked + .slider::before { transform: translateX(20px); }
    ============================================ */
 .bio-quick-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .bio-pill-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 10px 8px;
+  gap: 3px;
+  padding: 10px 4px;
   border-radius: 12px;
   background: var(--surface-alt);
   border: 1.5px solid var(--border);
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: var(--ink-secondary);
+  white-space: nowrap;
   transition: 0.15s;
 }
 
@@ -1297,18 +1299,196 @@ input:checked + .slider::before { transform: translateX(20px); }
   border: 1px solid var(--border-subtle);
 }
 
+/* ============================================
+   Clean Pure Auth Screen (No Clutter)
+   ============================================ */
+.auth-screen-clean {
+  min-height: 100vh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px 36px;
+  overflow-x: hidden;
+  background: #071321;
+}
+
+.auth-bg-full {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(1.06) brightness(0.84);
+  z-index: 0;
+}
+
+.auth-bg-shade {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(4, 15, 28, 0.56) 0%, rgba(4, 18, 26, 0.68) 100%);
+  backdrop-filter: blur(2px);
+  z-index: 1;
+}
+
+.glass-btn {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  backdrop-filter: blur(10px);
+  color: #fff !important;
+}
+
+.auth-center-wrap {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.auth-brand-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #fff;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+.auth-brand-name {
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.auth-brand-sub {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.auth-clean-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.auth-clean-footer button {
+  color: #38f2ad;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.auth-clean-footer button:hover { text-decoration: underline; }
+
+.boz-emblem-wrap {
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+  filter: drop-shadow(0 16px 36px rgba(0, 208, 132, 0.48));
+}
+
+.bizbank-logo-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Smooth table wrapping safety on ALL widths */
+.smooth-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.smooth-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.smooth-table .st-key,
+.smooth-table .st-val {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 @media (max-width: 820px) {
   .sidebar { display: none; }
-  .main-area { margin-left: 0; }
-  .topbar { padding: 12px 14px; }
+  .main-area { margin-left: 0; width: 100%; max-width: 100vw; overflow-x: hidden; }
+  .topbar { padding: 10px 12px; gap: 8px; }
+  .topbar-actions { gap: 5px; }
+  .icon-btn { width: 34px; height: 34px; font-size: 0.92rem; border-radius: 10px; }
   .mobile-brand { display: flex; }
   .page-greeting, .search-trigger-text, .search-kbd { display: none; }
-  .search-trigger { min-width: 38px; width: 38px; padding: 0; justify-content: center; }
-  .content { padding: 4px 14px 104px; }
+  .search-trigger { min-width: 34px; width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 10px; }
+  .content { padding: 6px 12px 104px; width: 100%; max-width: 100%; }
+  .panel-card { padding: 16px; border-radius: 18px; }
   .cards-strip, .analytics-row, .form-row-2, .sec-actions-grid { grid-template-columns: 1fr; }
   .services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bottom-nav { display: flex; }
-  .support-fab { bottom: 82px; right: 16px; width: 48px; height: 48px; }
-  .support-drawer { bottom: 138px; right: 16px; }
+  .support-fab { bottom: 82px; right: 14px; width: 48px; height: 48px; }
+  .support-drawer { bottom: 138px; right: 14px; }
   .toast { bottom: 88px; }
+  .bio-hero { padding: 20px; min-height: 190px; }
+  .bio-avatar { width: 64px; height: 64px; border-radius: 18px; font-size: 1.4rem; }
+}
+
+/* Mobile stacked card-rows for Smooth Table so ZERO text is ever clipped! */
+@media (max-width: 680px) {
+  .smooth-table,
+  .smooth-table tbody,
+  .smooth-table tr,
+  .smooth-table td {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .smooth-table thead {
+    display: none;
+  }
+
+  .smooth-table tbody tr {
+    padding: 12px 14px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .smooth-table tbody tr:first-child {
+    border-top: none;
+  }
+
+  .smooth-table tbody td {
+    padding: 2px 0;
+    border-top: none;
+    line-height: 1.48;
+  }
+
+  .smooth-table .st-key {
+    font-size: 0.78rem;
+    text-transform: none;
+    letter-spacing: 0.01em;
+    margin-bottom: 2px;
+  }
+
+  .smooth-table .st-val {
+    font-size: 0.92rem;
+    color: var(--ink);
+  }
+
+  .tl-item {
+    grid-template-columns: 50px 14px 1fr;
+    gap: 10px;
+  }
 }
